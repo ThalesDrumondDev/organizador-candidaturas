@@ -1,5 +1,8 @@
 # Organizador de Candidaturas
 
+[![CI](https://github.com/ThalesDrumondDev/organizador-candidaturas/actions/workflows/ci.yml/badge.svg)](https://github.com/ThalesDrumondDev/organizador-candidaturas/actions/workflows/ci.yml)
+[![E2E (Playwright)](https://github.com/ThalesDrumondDev/organizador-candidaturas/actions/workflows/e2e.yml/badge.svg)](https://github.com/ThalesDrumondDev/organizador-candidaturas/actions/workflows/e2e.yml)
+
 Aplicativo web para organizar a busca de vagas: candidaturas, status de cada
 processo seletivo, follow-ups e estatísticas, acessível do celular, do
 computador e de telas grandes.
@@ -44,10 +47,11 @@ Docker Compose ── container único
 - **Frontend:** Angular 19 standalone, TypeScript, CSS responsivo sem framework
 - **Backend:** Node 22 + Express + TypeScript
 - **Banco:** SQLite nativo do Node (`node:sqlite`), sem dependência externa
-- **Testes:** `node:test` cobrindo autenticação, CRUD, validação, transições
-  de status, filtros, estatísticas, CSV e seed
-- **CI:** GitHub Actions com testes do backend, build do frontend e build da
-  imagem Docker
+- **Testes:** `node:test` no backend (autenticação, CRUD, validação,
+  transições de status, filtros, estatísticas, CSV e seed) e suíte
+  **Playwright** de ponta a ponta + API em [`e2e/`](e2e/README.md)
+- **CI:** GitHub Actions com testes do backend, build do frontend, build da
+  imagem Docker e a suíte Playwright com relatório HTML como artefato
 
 ## Como rodar
 
@@ -82,10 +86,30 @@ npm start
 
 ### Testes
 
+Backend (unitário/integração):
+
 ```bash
 cd backend
 npm test
 ```
+
+Ponta a ponta e API, com Playwright (sobe o app sozinho, com banco
+temporário isolado e senha de teste fictícia):
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium   # só na primeira vez
+npm test
+npm run report                    # relatório HTML da última execução
+```
+
+A suíte cobre login, cadastro, mudança de status, exclusão, busca e filtro
+pela interface, e o contrato da API (401 sem autenticação, CRUD, 400/404/422
+de validação). Plano de testes em
+[`docs/plano-de-testes.md`](docs/plano-de-testes.md), detalhes em
+[`e2e/README.md`](e2e/README.md) e bugs reais encontrados em
+[`docs/bugs/`](docs/bugs/).
 
 ## Variáveis de ambiente
 
@@ -117,12 +141,15 @@ npm test
 ```
 backend/
   src/        API Express, autenticação, repositório SQLite, regras de status
-  tests/      testes automatizados da API
+  tests/      testes automatizados da API (node:test)
 frontend/
   src/app/    componente Angular, template e CSS responsivo
+e2e/          suíte Playwright: testes de interface e de API
+docs/         plano de testes e bug reports
 Dockerfile    build multi-stage (Angular + backend) em imagem única
 docker-compose.yml
-.github/workflows/ci.yml
+.github/workflows/ci.yml    testes do backend, build e imagem Docker
+.github/workflows/e2e.yml   suíte Playwright com relatório como artefato
 ```
 
 ## Roadmap
