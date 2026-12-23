@@ -1,0 +1,150 @@
+<main class="shell">
+  <section class="login-card" *ngIf="!authenticated">
+    <div class="brand-mark" aria-hidden="true">✓</div>
+    <h1>Organizador de Candidaturas</h1>
+    <p>Acompanhe vagas, status e follow-ups da sua busca em um só lugar.</p>
+    <form (ngSubmit)="login()">
+      <label for="password">Senha de acesso</label>
+      <input id="password" name="password" type="password" autocomplete="current-password"
+             [(ngModel)]="password" required />
+      <p class="alert error" *ngIf="loginError">{{ loginError }}</p>
+      <button class="primary big" type="submit" [disabled]="loading || !password">
+        {{ loading ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+
+  <ng-container *ngIf="authenticated">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Busca de vagas</p>
+        <h1>Minhas candidaturas</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="button ghost" href="/api/export.csv">Exportar CSV</a>
+        <button class="ghost" type="button" (click)="logout()">Sair</button>
+      </div>
+    </header>
+
+    <section class="stats" *ngIf="stats" aria-label="Resumo das candidaturas">
+      <article class="stat highlight">
+        <span>Total</span><strong>{{ stats.total }}</strong><small>candidaturas</small>
+      </article>
+      <article class="stat">
+        <span>Esta semana</span><strong>{{ stats.thisWeek }}</strong><small>novas aplicações</small>
+      </article>
+      <article class="stat" [class.warning]="stats.followUpsDue > 0">
+        <span>Follow-ups</span><strong>{{ stats.followUpsDue }}</strong><small>para hoje ou atrasados</small>
+      </article>
+      <article class="stat" *ngFor="let status of statuses">
+        <span>{{ statusLabels[status] }}</span><strong>{{ stats.byStatus[status] }}</strong>
+      </article>
+    </section>
+
+    <p class="alert success" *ngIf="success">{{ success }}</p>
+    <p class="alert error" *ngIf="error">{{ error }}</p>
+
+    <section class="toolbar">
+      <label class="search">
+        <span>Buscar</span>
+        <input type="search" placeholder="Empresa, vaga ou portal" [(ngModel)]="search"
+               (ngModelChange)="load()" />
+      </label>
+      <label>
+        <span>Status</span>
+        <select [(ngModel)]="statusFilter" (ngModelChange)="load()">
+          <option value="">Todos</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ statusLabels[status] }}</option>
+        </select>
+      </label>
+      <button class="primary big" type="button" (click)="newApplication()">+ Nova candidatura</button>
+    </section>
+
+    <section class="form-card" *ngIf="showForm">
+      <h2>{{ editingId === null ? 'Nova candidatura' : 'Editar candidatura' }}</h2>
+      <form (ngSubmit)="save()">
+        <div class="form-grid">
+          <label>Empresa *
+            <input name="company" [(ngModel)]="form.company" required autocomplete="organization" />
+          </label>
+          <label>Vaga *
+            <input name="role" [(ngModel)]="form.role" required />
+          </label>
+          <label>Link da vaga
+            <input name="link" type="url" placeholder="https://…" [(ngModel)]="form.link" />
+          </label>
+          <label>Portal
+            <input name="portal" placeholder="Ex.: Gupy, LinkedIn" [(ngModel)]="form.portal" />
+          </label>
+          <label>Data da candidatura *
+            <input name="appliedAt" type="date" [(ngModel)]="form.appliedAt" required />
+          </label>
+          <label>Pretensão salarial (R$)
+            <input name="salaryExpectation" type="number" min="0" step="50"
+                   [(ngModel)]="form.salaryExpectation" />
+          </label>
+          <label>Modelo
+            <select name="workModel" [(ngModel)]="form.workModel">
+              <option value="remoto">Remoto</option>
+              <option value="hibrido">Híbrido</option>
+              <option value="presencial">Presencial</option>
+            </select>
+          </label>
+          <label>Status
+            <select name="status" [(ngModel)]="form.status">
+              <option *ngFor="let status of statuses" [value]="status">{{ statusLabels[status] }}</option>
+            </select>
+          </label>
+          <label>Próximo contato / follow-up
+            <input name="nextContactAt" type="date" [(ngModel)]="form.nextContactAt" />
+          </label>
+          <label class="wide">Observações
+            <textarea name="notes" rows="3" [(ngModel)]="form.notes"></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="ghost big" type="button" (click)="cancel()">Cancelar</button>
+          <button class="primary big" type="submit">Salvar</button>
+        </div>
+      </form>
+    </section>
+
+    <p class="empty" *ngIf="!loading && applications.length === 0">
+      Nenhuma candidatura por aqui ainda. Toque em “Nova candidatura” para começar.
+    </p>
+    <p class="empty" *ngIf="loading">Carregando…</p>
+
+    <section class="cards" aria-label="Lista de candidaturas">
+      <article class="card" *ngFor="let application of applications">
+        <div class="card-head">
+          <div>
+            <h2>{{ application.company }}</h2>
+            <p>{{ application.role }}</p>
+          </div>
+          <span class="badge" [attr.data-status]="application.status">
+            {{ statusLabels[application.status] }}
+          </span>
+        </div>
+        <dl>
+          <div><dt>Aplicada em</dt><dd>{{ formatDate(application.appliedAt) }}</dd></div>
+          <div><dt>Modelo</dt><dd>{{ application.workModel }}</dd></div>
+          <div><dt>Portal</dt><dd>{{ application.portal || '—' }}</dd></div>
+          <div><dt>Pretensão</dt><dd>{{ formatSalary(application.salaryExpectation) }}</dd></div>
+          <div [class.due]="isFollowUpDue(application)">
+            <dt>Próximo contato</dt>
+            <dd>{{ formatDate(application.nextContactAt) }}
+              <strong *ngIf="isFollowUpDue(application)">· fazer follow-up</strong>
+            </dd>
+          </div>
+        </dl>
+        <p class="notes" *ngIf="application.notes">{{ application.notes }}</p>
+        <div class="card-actions">
+          <a class="button ghost" *ngIf="application.link" [href]="application.link"
+             target="_blank" rel="noopener noreferrer">Abrir vaga</a>
+          <button class="ghost" type="button" (click)="edit(application)">Editar</button>
+          <button class="danger" type="button" (click)="remove(application)">Excluir</button>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+</main>
