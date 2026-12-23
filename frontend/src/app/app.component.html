@@ -7,7 +7,7 @@
       <label for="password">Senha de acesso</label>
       <input id="password" name="password" type="password" autocomplete="current-password"
              [(ngModel)]="password" required />
-      <p class="alert error" *ngIf="loginError">{{ loginError }}</p>
+      <p class="alert error" role="alert" *ngIf="loginError">{{ loginError }}</p>
       <button class="primary big" type="submit" [disabled]="loading || !password">
         {{ loading ? 'Entrando…' : 'Entrar' }}
       </button>
@@ -41,8 +41,8 @@
       </article>
     </section>
 
-    <p class="alert success" *ngIf="success">{{ success }}</p>
-    <p class="alert error" *ngIf="error">{{ error }}</p>
+    <p class="alert success" role="alert" *ngIf="success">{{ success }}</p>
+    <p class="alert error" role="alert" *ngIf="error">{{ error }}</p>
 
     <section class="toolbar">
       <label class="search">
@@ -141,8 +141,10 @@
         <div class="card-actions">
           <a class="button ghost" *ngIf="application.link" [href]="application.link"
              target="_blank" rel="noopener noreferrer">Abrir vaga</a>
-          <button class="ghost" type="button" (click)="edit(application)">Editar</button>
-          <button class="danger" type="button" (click)="remove(application)">Excluir</button>
+          <button class="ghost" type="button" (click)="edit(application)"
+                [attr.aria-label]="'Editar candidatura de ' + application.company">Editar</button>
+          <button class="danger" type="button" (click)="remove(application)"
+                [attr.aria-label]="'Excluir candidatura de ' + application.company">Excluir</button>
         </div>
       </article>
     </section>
